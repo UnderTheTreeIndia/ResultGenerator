@@ -1,20 +1,11 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { getAdminClient } from "@/lib/supabase/admin";
+import {
+  CertificatesTable,
+  type CertificateRow,
+} from "@/components/CertificatesTable";
 
 export const dynamic = "force-dynamic";
-
-interface ResultRow {
-  id: string;
-  certificate_id: string;
-  name: string;
-  enrollment: string | null;
-  class: string;
-  exam_type: string;
-  overall_grade: string;
-  pdf_url: string | null;
-  created_at: string;
-}
 
 export default async function BatchDetail({
   params,
@@ -26,7 +17,7 @@ export default async function BatchDetail({
   const { data, error } = await supabase
     .from("results")
     .select(
-      "id, certificate_id, name, enrollment, class, exam_type, overall_grade, pdf_url, created_at",
+      "id, certificate_id, name, enrollment, class, section, exam_type, academic_year, overall_grade, pdf_url, batch_id, created_at",
     )
     .eq("batch_id", batch_id)
     .order("name", { ascending: true });
@@ -40,9 +31,21 @@ export default async function BatchDetail({
       </main>
     );
   }
-  if (!data || data.length === 0) notFound();
+  if (!data || data.length === 0) {
+    return (
+      <main className="mx-auto max-w-5xl px-6 py-10">
+        <Link href="/admin" className="text-xs text-utt-green hover:underline">
+          &larr; Dashboard
+        </Link>
+        <p className="mt-4 text-sm text-gray-600">
+          This batch has no certificates. They may have been deleted or moved
+          to a newer batch when they were replaced.
+        </p>
+      </main>
+    );
+  }
 
-  const rows = data as ResultRow[];
+  const rows = data as CertificateRow[];
   const created = new Date(rows[0].created_at).toLocaleString("en-IN", {
     timeZone: "Asia/Kolkata",
     dateStyle: "medium",
@@ -76,65 +79,8 @@ export default async function BatchDetail({
         </a>
       </div>
 
-      <div className="mt-6 overflow-hidden rounded border border-utt-gold/20 bg-white">
-        <table className="w-full text-sm">
-          <thead className="bg-utt-beige-deep/40 text-left text-xs uppercase tracking-wider text-utt-green">
-            <tr>
-              <th className="px-3 py-2">Name</th>
-              <th className="px-3 py-2">Enrollment</th>
-              <th className="px-3 py-2">Class</th>
-              <th className="px-3 py-2">Exam</th>
-              <th className="px-3 py-2">Overall</th>
-              <th className="px-3 py-2">Certificate ID</th>
-              <th className="px-3 py-2">Links</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-utt-gold/15">
-            {rows.map((r) => (
-              <tr key={r.id}>
-                <td className="px-3 py-2">{r.name}</td>
-                <td className="px-3 py-2 font-mono text-xs">{r.enrollment ?? "—"}</td>
-                <td className="px-3 py-2">{r.class}</td>
-                <td className="px-3 py-2">{r.exam_type}</td>
-                <td className="px-3 py-2">
-                  <span className="rounded bg-utt-green/10 px-2 py-0.5 text-sm font-semibold text-utt-green">
-                    {r.overall_grade}
-                  </span>
-                </td>
-                <td className="px-3 py-2 font-mono text-xs">
-                  {r.certificate_id}
-                </td>
-                <td className="px-3 py-2">
-                  <div className="flex gap-3 text-xs">
-                    {r.pdf_url && (
-                      <a
-                        href={r.pdf_url}
-                        target="_blank"
-                        rel="noopener"
-                        className="text-utt-green underline"
-                      >
-                        PDF
-                      </a>
-                    )}
-                    <Link
-                      href={`/verify/${r.certificate_id}`}
-                      target="_blank"
-                      className="text-utt-green underline"
-                    >
-                      Verify
-                    </Link>
-                    <Link
-                      href={`/admin/results/${r.id}/edit`}
-                      className="text-utt-gold underline"
-                    >
-                      Edit
-                    </Link>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className="mt-6">
+        <CertificatesTable rows={rows} showBatch={false} />
       </div>
     </main>
   );

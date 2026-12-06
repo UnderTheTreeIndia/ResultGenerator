@@ -67,6 +67,20 @@ export default async function AdminHome() {
             Upload a marks sheet and generate Result Cum Certificates.
           </p>
         </div>
+        <form method="get" action="/admin/results" className="flex gap-2">
+          <input
+            type="search"
+            name="q"
+            placeholder="Find a certificate…"
+            className="w-64 rounded border border-utt-gold/40 bg-white px-3 py-2 text-sm outline-none focus:border-utt-green"
+          />
+          <button
+            type="submit"
+            className="rounded bg-utt-green px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-utt-green-deep"
+          >
+            Search
+          </button>
+        </form>
       </div>
 
       {!envOk && (

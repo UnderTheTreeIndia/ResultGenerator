@@ -29,6 +29,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             >
               Dashboard
             </Link>
+            <Link
+              href="/admin/results"
+              className="text-gray-700 hover:text-utt-green"
+            >
+              Certificates
+            </Link>
             <LogoutButton />
           </nav>
         </div>

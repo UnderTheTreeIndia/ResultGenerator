@@ -1,16 +1,12 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAdminClient } from "@/lib/supabase/admin";
-import { getEnv } from "@/lib/env";
-import { renderCertificateHtml } from "@/lib/certificate/renderHtml";
-import { launchBrowser, renderPdf } from "@/lib/certificate/pdf";
+import { launchBrowser } from "@/lib/certificate/pdf";
 import {
-  academicYearFromCertificateId,
-  academicYearLabel,
-} from "@/lib/certificate/id";
-import { verifyQrSvg } from "@/lib/certificate/qr";
-import { objectKeyFromPdfUrl } from "@/lib/certificate/storage";
-import type { GradeBand } from "@/lib/grading/grade";
+  STORED_RESULT_COLUMNS,
+  reissueCertificatePdf,
+  type StoredResult,
+} from "@/lib/certificate/reissue";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -47,12 +43,11 @@ export async function POST(
     const { name, cls, subjects_json, remarks_en, remarks_hi, overall_grade } =
       parsed.data;
 
-    const env = getEnv();
     const supabase = getAdminClient();
 
     const { data: result, error } = await supabase
       .from("results")
-      .select("certificate_id, enrollment, section, exam_type, academic_year, pdf_url")
+      .select(STORED_RESULT_COLUMNS)
       .eq("id", id)
       .single();
 
@@ -98,47 +93,23 @@ export async function POST(
       throw updErr;
     }
 
-    const year =
-      (result.academic_year as number | null) ??
-      academicYearFromCertificateId(result.certificate_id as string) ??
-      new Date().getFullYear();
-
-    const html = renderCertificateHtml({
-      studentName: name,
-      className: cls,
-      section,
+    const updated: StoredResult = {
+      ...(result as StoredResult),
+      name,
+      class: cls,
       enrollment,
-      examType: result.exam_type as string,
-      academicYearLabel: academicYearLabel(year),
-      certificateId: result.certificate_id as string,
-      subjectGrades: subjects_json.map((s) => ({
-        subject: s.subject,
-        grade: s.grade as GradeBand,
-      })),
-      overallGrade: overall_grade as GradeBand,
-      remarkEn: remarks_en,
-      remarkHi: remarks_hi,
-      qrSvg: await verifyQrSvg(result.certificate_id as string),
-    });
-
+      section,
+      subjects_json,
+      remarks_en,
+      remarks_hi,
+      overall_grade,
+    };
     const handle = await launchBrowser();
-    let pdf: Buffer;
     try {
-      pdf = await renderPdf(handle.browser, html);
+      await reissueCertificatePdf(supabase, handle.browser, updated);
     } finally {
       await handle.close().catch(() => undefined);
     }
-
-    const objectKey = objectKeyFromPdfUrl(
-      result.pdf_url as string | null,
-      env.SUPABASE_STORAGE_BUCKET,
-      result.certificate_id as string,
-    );
-
-    const { error: upErr } = await supabase.storage
-      .from(env.SUPABASE_STORAGE_BUCKET)
-      .upload(objectKey, pdf, { contentType: "application/pdf", upsert: true, cacheControl: "60" });
-    if (upErr) throw upErr;
 
     return NextResponse.json({ ok: true });
   } catch (e) {
