@@ -9,6 +9,7 @@ import {
   academicYearLabel,
 } from "@/lib/certificate/id";
 import { verifyQrSvg } from "@/lib/certificate/qr";
+import { objectKeyFromPdfUrl } from "@/lib/certificate/storage";
 import type { GradeBand } from "@/lib/grading/grade";
 
 export const runtime = "nodejs";
@@ -128,20 +129,15 @@ export async function POST(
       await handle.close().catch(() => undefined);
     }
 
-    let objectKey: string;
-    try {
-      const urlObj = new URL(result.pdf_url as string);
-      const prefix = `/storage/v1/object/public/${env.SUPABASE_STORAGE_BUCKET}/`;
-      objectKey = urlObj.pathname.startsWith(prefix)
-        ? urlObj.pathname.slice(prefix.length)
-        : `rerendered/${result.certificate_id}.pdf`;
-    } catch {
-      objectKey = `rerendered/${result.certificate_id}.pdf`;
-    }
+    const objectKey = objectKeyFromPdfUrl(
+      result.pdf_url as string | null,
+      env.SUPABASE_STORAGE_BUCKET,
+      result.certificate_id as string,
+    );
 
     const { error: upErr } = await supabase.storage
       .from(env.SUPABASE_STORAGE_BUCKET)
-      .upload(objectKey, pdf, { contentType: "application/pdf", upsert: true });
+      .upload(objectKey, pdf, { contentType: "application/pdf", upsert: true, cacheControl: "60" });
     if (upErr) throw upErr;
 
     return NextResponse.json({ ok: true });

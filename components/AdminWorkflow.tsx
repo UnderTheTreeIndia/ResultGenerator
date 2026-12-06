@@ -27,6 +27,7 @@ interface GeneratedRecord {
   enrollment: string | null;
   name: string;
   pdf_url: string;
+  replaced?: boolean;
 }
 
 interface FailureRecord {
@@ -61,6 +62,7 @@ export function AdminWorkflow() {
   const [rows, setRows] = useState<ResolvedRow[]>([]);
   const [included, setIncluded] = useState<boolean[]>([]);
   const [busy, setBusy] = useState(false);
+  const [replaceExisting, setReplaceExisting] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [batchId, setBatchId] = useState<string | null>(null);
   const [progress, setProgress] = useState({ done: 0, total: 0 });
@@ -149,7 +151,11 @@ export function AdminWorkflow() {
         const r = await fetch("/api/admin/generate", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ batch_id: id, rows: chunk }),
+          body: JSON.stringify({
+            batch_id: id,
+            rows: chunk,
+            replace_existing: replaceExisting,
+          }),
         });
         const j = (await r.json().catch(() => ({}))) as {
           generated?: GeneratedRecord[];
@@ -185,7 +191,7 @@ export function AdminWorkflow() {
       });
     }
     setStep("done");
-  }, [includedRows]);
+  }, [includedRows, replaceExisting]);
 
   const reset = useCallback(() => {
     setStep("upload");
@@ -195,6 +201,7 @@ export function AdminWorkflow() {
     setGenerated([]);
     setFailures([]);
     setBatchId(null);
+    setReplaceExisting(false);
     setErr(null);
     setProgress({ done: 0, total: 0 });
   }, []);
@@ -286,7 +293,18 @@ export function AdminWorkflow() {
                 </details>
               )}
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <label
+                className="mr-2 inline-flex items-center gap-1.5 text-sm text-gray-700"
+                title="For students who already have a certificate for this exam and academic year: update it with these marks. The certificate ID, PDF link and QR code stay the same."
+              >
+                <input
+                  type="checkbox"
+                  checked={replaceExisting}
+                  onChange={(e) => setReplaceExisting(e.target.checked)}
+                />
+                Replace certificates already generated
+              </label>
               <button
                 onClick={reset}
                 className="rounded border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50"
@@ -407,7 +425,10 @@ export function AdminWorkflow() {
             <div className="font-semibold">
               Generated {generated.length} certificate
               {generated.length === 1 ? "" : "s"}
-              {failures.length > 0 ? ` (${failures.length} failed)` : ""}.
+              {generated.some((g) => g.replaced)
+                ? ` (${generated.filter((g) => g.replaced).length} updated in place)`
+                : ""}
+              {failures.length > 0 ? ` · ${failures.length} not generated` : ""}.
             </div>
             {batchId && (
               <div className="mt-2 flex flex-wrap items-center gap-3 text-xs">
@@ -469,6 +490,11 @@ export function AdminWorkflow() {
                       </td>
                       <td className="px-3 py-2 font-mono text-xs">
                         {g.certificate_id}
+                        {g.replaced && (
+                          <span className="ml-2 rounded bg-utt-gold/20 px-1.5 py-0.5 font-sans text-[10px] uppercase tracking-wide text-utt-green">
+                            Updated
+                          </span>
+                        )}
                       </td>
                       <td className="px-3 py-2">
                         <a
