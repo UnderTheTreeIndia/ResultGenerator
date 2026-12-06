@@ -121,8 +121,12 @@ export function validateMarksRow(
   }
 
   const subjects: { subject: string; mark: number }[] = [];
+  let entered = 0;
   for (const [k, v] of Object.entries(raw)) {
     if (RESERVED_KEYS.has(k)) continue;
+    if (typeof v === "string" ? v.trim() !== "" : v !== null && v !== undefined) {
+      entered += 1;
+    }
     if (v === "" || v === null || v === undefined) {
       subjects.push({ subject: prettifySubject(k), mark: 0 });
       continue;
@@ -145,6 +149,16 @@ export function validateMarksRow(
       continue;
     }
     subjects.push({ subject: prettifySubject(k), mark: n });
+  }
+
+  // A row with no marks at all (e.g. an absent student left on a pre-filled
+  // sheet) must not become an all-F certificate.
+  if (subjects.length > 0 && entered === 0) {
+    errors.push({
+      row: rowNum,
+      reason: `No marks entered for '${parsed.data.name}'; row skipped`,
+    });
+    return { row: null, errors };
   }
 
   if (subjects.length === 0) {

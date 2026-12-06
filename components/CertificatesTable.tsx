@@ -2,6 +2,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { WhatsAppShare } from "./WhatsAppShare";
 
 export interface CertificateRow {
   id: string;
@@ -323,6 +324,12 @@ export function CertificatesTable({
                     >
                       Verify
                     </Link>
+                    <WhatsAppShare
+                      certificateId={r.certificate_id}
+                      name={r.name}
+                      examType={r.exam_type}
+                      yearLabel={r.academic_year ? yearLabel(r.academic_year) : null}
+                    />
                     <Link
                       href={`/admin/results/${r.id}/edit`}
                       className="text-utt-gold underline"

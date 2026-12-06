@@ -3,8 +3,8 @@ import { LogoutButton } from "@/components/LogoutButton";
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-[#F4F1E8]">
-      <header className="border-b border-utt-gold/30 bg-white/60 backdrop-blur">
+    <div className="min-h-screen bg-[#F4F1E8] print:bg-white">
+      <header className="border-b border-utt-gold/30 bg-white/60 backdrop-blur print:hidden">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">
           <Link href="/admin" className="flex items-center gap-3">
             <img
@@ -34,6 +34,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               className="text-gray-700 hover:text-utt-green"
             >
               Certificates
+            </Link>
+            <Link
+              href="/admin/reports"
+              className="text-gray-700 hover:text-utt-green"
+            >
+              Reports
             </Link>
             <LogoutButton />
           </nav>

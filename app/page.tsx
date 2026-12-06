@@ -1,6 +1,12 @@
 import Link from "next/link";
+import { LookupForm } from "@/components/LookupForm";
 
-export default function Home() {
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const emptyLookup = (await searchParams).lookup === "empty";
   return (
     <main className="mx-auto max-w-3xl px-6 py-16">
       <div className="flex items-center gap-4">
@@ -20,38 +26,29 @@ export default function Home() {
         </div>
       </div>
 
-      <div className="mt-12 grid gap-6 md:grid-cols-2">
-        <Link
-          href="/admin"
-          className="block rounded-md border border-utt-gold/50 bg-white p-6 shadow-sm transition hover:shadow-md"
-        >
-          <h2 className="font-serif text-lg font-semibold text-utt-green">
-            Admin Dashboard
-          </h2>
-          <p className="mt-2 text-sm text-gray-600">
-            Import the student registry, upload marks, generate certificates,
-            and download as ZIP.
-          </p>
-          <p className="mt-4 text-xs text-utt-gold">Login required &rarr;</p>
-        </Link>
-
-        <div className="block rounded-md border border-utt-gold/50 bg-white p-6 shadow-sm">
-          <h2 className="font-serif text-lg font-semibold text-utt-green">
-            Verify a Certificate
-          </h2>
-          <p className="mt-2 text-sm text-gray-600">
-            Each certificate carries an ID like{" "}
-            <code className="rounded bg-gray-100 px-1 py-0.5 text-xs">
-              UTT-2025-C5-A7X92K
-            </code>
-            . Visit{" "}
-            <code className="rounded bg-gray-100 px-1 py-0.5 text-xs">
-              /verify/&#123;certificate_id&#125;
-            </code>{" "}
-            to confirm authenticity.
-          </p>
+      <section className="mt-12 rounded-md border border-utt-gold/50 bg-white p-6 shadow-sm">
+        <h2 className="font-serif text-lg font-semibold text-utt-green">
+          View or verify a certificate
+        </h2>
+        <p className="mt-2 text-sm text-gray-600">
+          Parents and students: enter the <strong>Certificate ID</strong>{" "}
+          printed at the bottom-left of the certificate, or simply scan its QR
+          code. You can view the result and download the PDF.
+        </p>
+        <div className="mt-4">
+          <LookupForm />
         </div>
-      </div>
+        {emptyLookup && (
+          <p className="mt-2 text-sm text-red-700">Please enter a certificate ID.</p>
+        )}
+      </section>
+
+      <p className="mt-8 text-center text-xs text-gray-500">
+        School staff:{" "}
+        <Link href="/admin" className="text-utt-green hover:underline">
+          admin login &rarr;
+        </Link>
+      </p>
 
       <footer className="mt-16 text-center text-xs text-gray-500">
         &copy; Under The Tree

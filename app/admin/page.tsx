@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { AdminWorkflow } from "@/components/AdminWorkflow";
+import { loadFilterOptions } from "@/lib/results/filters";
 
 export const dynamic = "force-dynamic";
 
@@ -39,7 +40,9 @@ async function loadStats() {
       recentBatches.push(r);
     }
   }
+  const options = await loadFilterOptions();
   return {
+    classes: options.classes,
     resultsCount: resultsCount ?? 0,
     recentBatches: recentBatches.slice(0, 6),
   };
@@ -106,7 +109,7 @@ export default async function AdminHome() {
             />
           </div>
 
-          <AdminWorkflow />
+          <AdminWorkflow classes={stats.classes} />
 
           <section className="mt-10">
             <h2 className="font-serif text-lg font-semibold text-utt-green">

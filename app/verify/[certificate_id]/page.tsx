@@ -1,6 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createServerAnonClient } from "@/lib/supabase/server";
+import { verifyUrl } from "@/lib/certificate/qr";
+import {
+  certificateShareText,
+  whatsappShareUrl,
+  yearLabelShort,
+} from "@/lib/share/whatsapp";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +21,7 @@ interface ResultRecord {
   enrollment: string | null;
   class: string;
   exam_type: string;
+  academic_year: number | null;
   overall_grade: string;
   remarks_en: string;
   remarks_hi: string;
@@ -42,7 +49,7 @@ export default async function VerifyPage({
   const { data, error } = await supabase
     .from("results")
     .select(
-      "certificate_id, name, enrollment, class, exam_type, overall_grade, remarks_en, remarks_hi, subjects_json, pdf_url, created_at",
+      "certificate_id, name, enrollment, class, exam_type, academic_year, overall_grade, remarks_en, remarks_hi, subjects_json, pdf_url, created_at",
     )
     .eq("certificate_id", certificate_id)
     .maybeSingle();
@@ -68,6 +75,20 @@ export default async function VerifyPage({
     month: "long",
     day: "numeric",
   });
+  const shareHref = whatsappShareUrl(
+    certificateShareText({
+      name: r.name,
+      examType: r.exam_type,
+      yearLabel: yearLabelShort(r.academic_year),
+      verifyUrl: verifyUrl(r.certificate_id),
+    }),
+  );
+  // Supabase serves the file as a download when ?download=<filename> is set.
+  const downloadHref = r.pdf_url
+    ? `${r.pdf_url}${r.pdf_url.includes("?") ? "&" : "?"}download=${encodeURIComponent(
+        `${r.name.replace(/[^\p{L}\p{N} ._-]/gu, "").trim() || "certificate"} - ${r.certificate_id}.pdf`,
+      )}`
+    : null;
 
   return (
     <main className="mx-auto max-w-2xl px-6 py-16">
@@ -158,16 +179,34 @@ export default async function VerifyPage({
             </div>
             <div className="font-mono text-sm">{r.certificate_id}</div>
           </div>
-          {r.pdf_url && (
+          <div className="flex flex-wrap gap-2">
+            {r.pdf_url && (
+              <a
+                href={r.pdf_url}
+                target="_blank"
+                rel="noopener"
+                className="rounded bg-utt-green px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-utt-green-deep"
+              >
+                View PDF
+              </a>
+            )}
+            {downloadHref && (
+              <a
+                href={downloadHref}
+                className="rounded border border-utt-green px-4 py-2 text-sm font-medium text-utt-green hover:bg-utt-green/10"
+              >
+                Download
+              </a>
+            )}
             <a
-              href={r.pdf_url}
+              href={shareHref}
               target="_blank"
               rel="noopener"
-              className="rounded bg-utt-green px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-utt-green-deep"
+              className="rounded border border-utt-green px-4 py-2 text-sm font-medium text-utt-green hover:bg-utt-green/10"
             >
-              View Certificate PDF
+              Share on WhatsApp
             </a>
-          )}
+          </div>
         </div>
       </div>
 

@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { WhatsAppShare } from "./WhatsAppShare";
 
 interface Subject {
   subject: string;
@@ -56,7 +57,9 @@ function avgGrade(subjects: Subject[]): string {
   return gradeOf(avg);
 }
 
-export function AdminWorkflow() {
+const EXAM_OPTIONS = ["Half-Yearly", "Annual", "Unit Test"];
+
+export function AdminWorkflow({ classes = [] }: { classes?: string[] }) {
   const [step, setStep] = useState<Step>("upload");
   const [uploadErrors, setUploadErrors] = useState<RowError[]>([]);
   const [rows, setRows] = useState<ResolvedRow[]>([]);
@@ -223,11 +226,52 @@ export function AdminWorkflow() {
             yet; their certificate simply won&rsquo;t show an enrollment
             number.
           </p>
-          <p className="mt-2 text-xs text-gray-500">
-            Need a template? Run <code>npm run gen:sample</code> locally — it
-            writes <code>samples/sample-template.csv</code> and{" "}
-            <code>samples/sample-template.xlsx</code>.
-          </p>
+          <form
+            method="get"
+            action="/api/admin/template"
+            className="mt-3 flex flex-wrap items-center gap-2 rounded bg-utt-beige-deep/40 px-3 py-2 text-sm"
+          >
+            <span className="font-medium text-utt-green">Need a sheet?</span>
+            <select
+              name="class"
+              defaultValue=""
+              className="rounded border border-utt-gold/40 bg-white px-2 py-1 text-sm"
+              title="Pick a class to pre-fill its students and subjects from the latest certificates"
+            >
+              <option value="">Blank template</option>
+              {classes.map((c) => (
+                <option key={c} value={c}>
+                  Class {c} (pre-filled)
+                </option>
+              ))}
+            </select>
+            <select
+              name="exam"
+              defaultValue=""
+              className="rounded border border-utt-gold/40 bg-white px-2 py-1 text-sm"
+            >
+              <option value="">Exam: fill in later</option>
+              {EXAM_OPTIONS.map((e) => (
+                <option key={e} value={e}>
+                  {e}
+                </option>
+              ))}
+            </select>
+            <select
+              name="format"
+              defaultValue="xlsx"
+              className="rounded border border-utt-gold/40 bg-white px-2 py-1 text-sm"
+            >
+              <option value="xlsx">Excel (.xlsx)</option>
+              <option value="csv">CSV</option>
+            </select>
+            <button
+              type="submit"
+              className="rounded border border-utt-green px-3 py-1 text-utt-green hover:bg-utt-green/10"
+            >
+              Download
+            </button>
+          </form>
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <input
               ref={fileRef}
@@ -478,7 +522,7 @@ export function AdminWorkflow() {
                     <th className="px-3 py-2">Name</th>
                     <th className="px-3 py-2">Enrollment</th>
                     <th className="px-3 py-2">Certificate ID</th>
-                    <th className="px-3 py-2">PDF</th>
+                    <th className="px-3 py-2">Share</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-utt-gold/15">
@@ -497,14 +541,20 @@ export function AdminWorkflow() {
                         )}
                       </td>
                       <td className="px-3 py-2">
-                        <a
-                          href={g.pdf_url}
-                          target="_blank"
-                          rel="noopener"
-                          className="text-utt-green underline"
-                        >
-                          Open
-                        </a>
+                        <div className="flex gap-3 text-xs">
+                          <a
+                            href={g.pdf_url}
+                            target="_blank"
+                            rel="noopener"
+                            className="text-utt-green underline"
+                          >
+                            PDF
+                          </a>
+                          <WhatsAppShare
+                            certificateId={g.certificate_id}
+                            name={g.name}
+                          />
+                        </div>
                       </td>
                     </tr>
                   ))}

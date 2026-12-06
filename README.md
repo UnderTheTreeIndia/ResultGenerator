@@ -68,10 +68,13 @@ The first time, log in at `/admin/login`, then **Dashboard → Upload marks temp
 2. **Upload marks** at `/admin` — columns `name`, `class`, `section`, `exam_type`, an optional `enrollment` (also accepted as `Enrollment No` / `Enrolment Number`), and one column per subject. Invalid rows are listed but excluded. Per-row marks can be edited inline.
 3. **Generate** — the client chunks rows in batches of 15 and posts to `/api/admin/generate`. PDFs are rendered, uploaded to the `certificates` storage bucket, and a row is inserted into `results`.
 4. **Download ZIP** at `/admin/batches/{batch_id}` or via the deep link shown on completion.
+5. **Certificates** at `/admin/results` — search all certificates; edit, re-issue (rebuild the PDF, same ID/link/QR), delete, or share on WhatsApp, one at a time or in bulk.
+6. **Reports** at `/admin/reports` — per-class grade distribution, subject averages and students needing attention; print or save as PDF.
+7. **Marks sheet template** — download a blank sheet or one pre-filled with a class's students and subjects from the dashboard. Rows with no marks are skipped on upload.
 
 ### Public verification
 
-Anyone visits `/verify/UTT-2025-Cclass-XXXXXX` to confirm the certificate. The page exposes only display-safe fields; marks are stripped server-side from the response.
+Parents enter the certificate ID on the home page (or scan the QR code) to reach `/verify/UTT-2025-Cclass-XXXXXX`, where they can view, download and share the certificate. There is deliberately no lookup by name. The page exposes only display-safe fields; marks are stripped server-side from the response.
 
 ## Deployment
 

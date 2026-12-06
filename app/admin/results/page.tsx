@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getAdminClient } from "@/lib/supabase/admin";
+import { academicYearShort, loadFilterOptions } from "@/lib/results/filters";
 import {
   CertificatesTable,
   type CertificateRow,
@@ -13,33 +14,6 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 function one(v: string | string[] | undefined): string {
   return (Array.isArray(v) ? v[0] : v)?.trim() ?? "";
-}
-
-function yearLabel(y: number): string {
-  return `${y}–${String((y + 1) % 100).padStart(2, "0")}`;
-}
-
-/** Distinct values for the filter dropdowns. */
-async function loadFilterOptions() {
-  const supabase = getAdminClient();
-  const { data } = await supabase
-    .from("results")
-    .select("class, exam_type, academic_year")
-    .limit(10000);
-  const classes = new Set<string>();
-  const exams = new Set<string>();
-  const years = new Set<number>();
-  for (const r of data ?? []) {
-    if (r.class) classes.add(r.class as string);
-    if (r.exam_type) exams.add(r.exam_type as string);
-    if (r.academic_year) years.add(r.academic_year as number);
-  }
-  const collator = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
-  return {
-    classes: [...classes].sort(collator.compare),
-    exams: [...exams].sort(),
-    years: [...years].sort((a, b) => b - a),
-  };
 }
 
 export default async function CertificatesPage({
@@ -143,7 +117,7 @@ export default async function CertificatesPage({
           <option value="">All years</option>
           {options.years.map((y) => (
             <option key={y} value={y}>
-              {yearLabel(y)}
+              {academicYearShort(y)}
             </option>
           ))}
         </select>
