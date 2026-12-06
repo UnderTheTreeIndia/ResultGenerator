@@ -9,6 +9,7 @@
  */
 import { writeFileSync, mkdirSync } from "node:fs";
 import path from "node:path";
+import QRCode from "qrcode";
 
 import { renderCertificateHtml } from "../lib/certificate/renderHtml";
 import { computeTotals } from "../lib/grading/totals";
@@ -31,26 +32,32 @@ const totals = computeTotals(subjects);
 const certId = makeCertificateId({ cls: "5" });
 const remark = pickRemark(totals.overall_grade, certId);
 
-const html = renderCertificateHtml({
-  studentName: "Meenakshi Sharma",
-  className: "5",
-  section: "A",
-  enrollment: "UTT001212",
-  examType: "Half-Yearly",
-  academicYearLabel: academicYearLabel(getAcademicYear()),
-  certificateId: certId,
-  subjectGrades: totals.subject_grades,
-  overallGrade: totals.overall_grade,
-  remarkEn: remark.en,
-  remarkHi: remark.hi,
-});
-
-const root = process.cwd();
-mkdirSync(path.join(root, "tmp"), { recursive: true });
-writeFileSync(path.join(root, "tmp", "cert.html"), html);
-console.log(`Wrote tmp/cert.html  (${html.length} chars)`);
-
 (async () => {
+  const qrSvg = await QRCode.toString(
+    `${process.env.PUBLIC_BASE_URL ?? "http://localhost:3000"}/verify/${certId}`,
+    { type: "svg", errorCorrectionLevel: "M", margin: 0, color: { dark: "#2F6B3D", light: "#00000000" } },
+  );
+
+  const html = renderCertificateHtml({
+    studentName: "Meenakshi Sharma",
+    className: "5",
+    section: "A",
+    enrollment: "UTT001212",
+    examType: "Half-Yearly",
+    academicYearLabel: academicYearLabel(getAcademicYear()),
+    certificateId: certId,
+    subjectGrades: totals.subject_grades,
+    overallGrade: totals.overall_grade,
+    remarkEn: remark.en,
+    remarkHi: remark.hi,
+    qrSvg,
+  });
+
+  const root = process.cwd();
+  mkdirSync(path.join(root, "tmp"), { recursive: true });
+  writeFileSync(path.join(root, "tmp", "cert.html"), html);
+  console.log(`Wrote tmp/cert.html  (${html.length} chars)`);
+
   const handle = await launchBrowser();
   try {
     const pdf = await renderPdf(handle.browser, html);

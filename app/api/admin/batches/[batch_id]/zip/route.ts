@@ -8,7 +8,7 @@ export const maxDuration = 60;
 interface BatchRow {
   certificate_id: string;
   name: string;
-  enrollment: string;
+  enrollment: string | null;
   pdf_url: string | null;
 }
 
@@ -52,7 +52,10 @@ export async function GET(
       const r = await fetch(row.pdf_url);
       if (!r.ok) continue;
       const pdf = Buffer.from(await r.arrayBuffer());
-      const filename = `${safeFilename(row.enrollment)}-${safeFilename(row.name)}.pdf`;
+      const prefix = row.enrollment
+        ? safeFilename(row.enrollment)
+        : safeFilename(row.certificate_id);
+      const filename = `${prefix}-${safeFilename(row.name)}.pdf`;
       archive.append(pdf, { name: filename });
       appended += 1;
     } catch {

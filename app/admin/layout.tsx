@@ -29,12 +29,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             >
               Dashboard
             </Link>
-            <Link
-              href="/admin/students"
-              className="text-gray-700 hover:text-utt-green"
-            >
-              Students
-            </Link>
             <LogoutButton />
           </nav>
         </div>

@@ -12,10 +12,7 @@ interface ResolvedRow {
   class: string;
   section: string | null;
   exam_type: string;
-  enrollment: string;
-  registry_class?: string;
-  registry_section?: string | null;
-  roll_number?: string | null;
+  enrollment: string | null;
   subjects: Subject[];
 }
 
@@ -27,13 +24,13 @@ interface RowError {
 
 interface GeneratedRecord {
   certificate_id: string;
-  enrollment: string;
+  enrollment: string | null;
   name: string;
   pdf_url: string;
 }
 
 interface FailureRecord {
-  enrollment: string;
+  enrollment: string | null;
   name: string;
   reason: string;
 }
@@ -211,8 +208,13 @@ export function AdminWorkflow() {
       {step === "upload" && (
         <div className="mt-4">
           <p className="text-sm text-gray-600">
-            Upload a marks template (CSV or XLSX). Each row is matched against
-            the student registry to resolve enrollment.
+            Upload a marks sheet (CSV or XLSX) with columns{" "}
+            <code>name</code>, <code>class</code>, <code>section</code>,{" "}
+            <code>exam_type</code> and one column per subject. An{" "}
+            <code>enrollment</code> column is optional &mdash; leave it blank
+            (or leave the column out) for students who don&rsquo;t have one
+            yet; their certificate simply won&rsquo;t show an enrollment
+            number.
           </p>
           <p className="mt-2 text-xs text-gray-500">
             Need a template? Run <code>npm run gen:sample</code> locally — it
@@ -319,7 +321,7 @@ export function AdminWorkflow() {
               <tbody className="divide-y divide-utt-gold/15">
                 {rows.map((row, i) => (
                   <tr
-                    key={`${row.enrollment}-${i}`}
+                    key={`${row.name}-${row.enrollment ?? ""}-${i}`}
                     className={included[i] ? "" : "opacity-40"}
                   >
                     <td className="px-2 py-2 align-top">
@@ -331,13 +333,13 @@ export function AdminWorkflow() {
                     </td>
                     <td className="px-3 py-2 align-top">{row.name}</td>
                     <td className="px-3 py-2 align-top font-mono text-xs">
-                      {row.enrollment}
+                      {row.enrollment ?? (
+                        <span className="text-gray-400">—</span>
+                      )}
                     </td>
+                    <td className="px-3 py-2 align-top">{row.class}</td>
                     <td className="px-3 py-2 align-top">
-                      {row.registry_class ?? row.class}
-                    </td>
-                    <td className="px-3 py-2 align-top">
-                      {row.registry_section ?? row.section ?? "—"}
+                      {row.section ?? "—"}
                     </td>
                     <td className="px-3 py-2 align-top">{row.exam_type}</td>
                     <td className="px-3 py-2 align-top">
@@ -439,7 +441,8 @@ export function AdminWorkflow() {
               <ul className="mt-2 list-inside list-disc text-xs text-red-900">
                 {failures.map((f, i) => (
                   <li key={i}>
-                    <strong>{f.name}</strong> ({f.enrollment}): {f.reason}
+                    <strong>{f.name}</strong>
+                    {f.enrollment ? ` (${f.enrollment})` : ""}: {f.reason}
                   </li>
                 ))}
               </ul>
@@ -462,7 +465,7 @@ export function AdminWorkflow() {
                     <tr key={g.certificate_id}>
                       <td className="px-3 py-2">{g.name}</td>
                       <td className="px-3 py-2 font-mono text-xs">
-                        {g.enrollment}
+                        {g.enrollment ?? "—"}
                       </td>
                       <td className="px-3 py-2 font-mono text-xs">
                         {g.certificate_id}

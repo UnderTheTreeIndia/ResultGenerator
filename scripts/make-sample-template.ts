@@ -3,8 +3,8 @@
  *
  * Usage: npm run gen:sample
  *
- * The sample data uses real student names from the UTT registry so that
- * end-to-end smoke tests work after importing the registry.
+ * `enrollment` is optional: leave it blank for students who don't have one
+ * (the certificate then omits the enrollment number).
  */
 import * as XLSX from "xlsx";
 import { writeFileSync, mkdirSync } from "node:fs";
@@ -14,6 +14,7 @@ interface SampleRow {
   name: string;
   class: string;
   section: string;
+  enrollment?: string;
   exam_type: string;
   english?: number;
   hindi?: number;
@@ -29,6 +30,7 @@ const SAMPLE_ROWS: SampleRow[] = [
     name: "Ishaan",
     class: "6th",
     section: "A",
+    enrollment: "UTT001212",
     exam_type: "Half-Yearly",
     english: 92,
     hindi: 88,
@@ -88,6 +90,7 @@ const HEADER: (keyof SampleRow)[] = [
   "name",
   "class",
   "section",
+  "enrollment",
   "exam_type",
   "english",
   "hindi",

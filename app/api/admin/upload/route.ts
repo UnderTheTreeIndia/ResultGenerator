@@ -7,18 +7,9 @@ import {
   type ValidatedMarksRow,
 } from "@/lib/parse/validate";
 import { dedupeRows } from "@/lib/parse/normalize";
-import { lookupEnrollments } from "@/lib/parse/lookupEnrollment";
-import { getAdminClient } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
-
-export interface ResolvedRow extends ValidatedMarksRow {
-  enrollment: string;
-  registry_class: string;
-  registry_section: string | null;
-  roll_number: string | null;
-}
 
 export async function POST(req: Request) {
   const form = await req.formData().catch(() => null);
@@ -68,39 +59,8 @@ export async function POST(req: Request) {
     if (row) validRows.push(row);
   });
 
-  const deduped = dedupeRows(validRows);
-  if (deduped.length === 0) {
-    return NextResponse.json({ rows: [], errors });
-  }
-
-  const supabase = getAdminClient();
-  let lookups;
-  try {
-    lookups = await lookupEnrollments(supabase, deduped);
-  } catch (e) {
-    return NextResponse.json(
-      { error: e instanceof Error ? e.message : "Registry lookup failed" },
-      { status: 500 },
-    );
-  }
-
-  const finalRows: ResolvedRow[] = [];
-  for (const l of lookups) {
-    if (!l.match) {
-      errors.push({
-        row: 0,
-        reason: l.reason ?? `Lookup failed for ${l.row.name}`,
-      });
-      continue;
-    }
-    finalRows.push({
-      ...l.row,
-      enrollment: l.match.enrollment,
-      registry_class: l.match.registry_class,
-      registry_section: l.match.section,
-      roll_number: l.match.roll_number,
-    });
-  }
-
-  return NextResponse.json({ rows: finalRows, errors });
+  // The marks sheet is the single source of truth: name, class, section and
+  // (optional) enrollment come straight from it. No registry lookup.
+  const rows = dedupeRows(validRows);
+  return NextResponse.json({ rows, errors });
 }

@@ -41,9 +41,11 @@ create table if not exists public.results (
   id              uuid primary key default gen_random_uuid(),
   certificate_id  text not null unique,
   name            text not null,
-  enrollment      text not null,
+  enrollment      text,
   class           text not null,
+  section         text,
   exam_type       text not null,
+  academic_year   int not null,
   subjects_json   jsonb not null,
   total_marks     numeric not null,
   average         numeric not null,
@@ -55,8 +57,35 @@ create table if not exists public.results (
   created_at      timestamptz not null default now()
 );
 
-create unique index if not exists results_unique_run
-  on public.results (enrollment, exam_type, class);
+-- Upgrades for databases created before these columns existed. The full,
+-- commented upgrade (with backfill) is in
+-- supabase/migrations/2026-12-06-optional-enrollment-academic-year.sql.
+alter table public.results alter column enrollment drop not null;
+alter table public.results add column if not exists section text;
+alter table public.results add column if not exists academic_year int;
+update public.results
+set academic_year = coalesce(
+  (substring(certificate_id from '^UTT-(\d{4})-'))::int,
+  extract(year from (created_at at time zone 'Asia/Kolkata') - interval '6 months')::int
+)
+where academic_year is null;
+alter table public.results alter column academic_year set not null;
+drop index if exists public.results_unique_run;
+drop index if exists public.results_unique_run_no_enrollment;
+
+-- One certificate per student + class + exam + academic year.
+create unique index if not exists results_unique_enrollment_year
+  on public.results (enrollment, class, exam_type, academic_year)
+  where enrollment is not null;
+create unique index if not exists results_unique_name_year
+  on public.results (
+    lower(regexp_replace(name, '\s+', ' ', 'g')),
+    lower(regexp_replace(class, '\s+', '', 'g')),
+    lower(coalesce(section, '')),
+    exam_type,
+    academic_year
+  )
+  where enrollment is null;
 create index if not exists results_batch_idx
   on public.results (batch_id);
 create index if not exists results_certificate_idx

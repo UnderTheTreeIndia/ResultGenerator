@@ -6,9 +6,10 @@ import { computeTotals } from "@/lib/grading/totals";
 import { pickRemark } from "@/lib/grading/remarks";
 import {
   makeUniqueCertificateId,
-  getAcademicYear,
+  currentAcademicYear,
   academicYearLabel,
 } from "@/lib/certificate/id";
+import { verifyQrSvg } from "@/lib/certificate/qr";
 import { renderCertificateHtml } from "@/lib/certificate/renderHtml";
 import { launchBrowser, renderPdf } from "@/lib/certificate/pdf";
 
@@ -20,9 +21,7 @@ const RowSchema = z.object({
   class: z.string().min(1),
   section: z.string().nullable().optional(),
   exam_type: z.string().min(1),
-  enrollment: z.string().min(1),
-  registry_class: z.string().optional(),
-  registry_section: z.string().nullable().optional(),
+  enrollment: z.string().trim().nullable().optional(),
   subjects: z
     .array(
       z.object({
@@ -40,12 +39,12 @@ const BodySchema = z.object({
 
 interface SuccessRecord {
   certificate_id: string;
-  enrollment: string;
+  enrollment: string | null;
   name: string;
   pdf_url: string;
 }
 interface FailureRecord {
-  enrollment: string;
+  enrollment: string | null;
   name: string;
   reason: string;
 }
@@ -88,6 +87,7 @@ export async function POST(req: Request) {
       );
     }
 
+    const academicYear = currentAcademicYear();
     const generated: SuccessRecord[] = [];
     const failures: FailureRecord[] = [];
 
@@ -95,22 +95,29 @@ export async function POST(req: Request) {
       for (const row of rows) {
       try {
         const totals = computeTotals(row.subjects);
-        const cls = row.registry_class || row.class;
-        const certId = await makeUniqueCertificateId(supabase, { cls });
+        const cls = row.class.trim();
+        const section = row.section?.trim() || null;
+        const enrollment = row.enrollment || null;
+        const certId = await makeUniqueCertificateId(supabase, {
+          cls,
+          academicYear,
+        });
+        const qrSvg = await verifyQrSvg(certId);
         const remark = pickRemark(totals.overall_grade, certId);
 
         const html = renderCertificateHtml({
           studentName: row.name,
           className: cls,
-          section: row.registry_section ?? row.section ?? null,
-          enrollment: row.enrollment,
+          section,
+          enrollment,
           examType: row.exam_type,
-          academicYearLabel: academicYearLabel(getAcademicYear()),
+          academicYearLabel: academicYearLabel(academicYear),
           certificateId: certId,
           subjectGrades: totals.subject_grades,
           overallGrade: totals.overall_grade,
           remarkEn: remark.en,
           remarkHi: remark.hi,
+          qrSvg,
         });
 
         const pdf = await renderPdf(handle.browser, html);
@@ -132,9 +139,11 @@ export async function POST(req: Request) {
         const { error: insErr } = await supabase.from("results").insert({
           certificate_id: certId,
           name: row.name,
-          enrollment: row.enrollment,
+          enrollment,
           class: cls,
+          section,
           exam_type: row.exam_type,
+          academic_year: academicYear,
           subjects_json: totals.subject_grades.map((sg, i) => ({
             subject: sg.subject,
             grade: sg.grade,
@@ -154,10 +163,11 @@ export async function POST(req: Request) {
             insErr.message.toLowerCase().includes("duplicate")
           ) {
             failures.push({
-              enrollment: row.enrollment,
+              enrollment,
               name: row.name,
-              reason:
-                "Already generated for this enrollment + exam + class. Skipped.",
+              reason: `Already generated for this ${
+                enrollment ? "enrollment" : "name + section"
+              } + class + exam in ${academicYearLabel(academicYear)}. Skipped.`,
             });
             continue;
           }
@@ -166,13 +176,13 @@ export async function POST(req: Request) {
 
         generated.push({
           certificate_id: certId,
-          enrollment: row.enrollment,
+          enrollment,
           name: row.name,
           pdf_url: pdfUrl,
         });
       } catch (e) {
         failures.push({
-          enrollment: row.enrollment,
+          enrollment: row.enrollment || null,
           name: row.name,
           reason: e instanceof Error ? e.message : "Unknown error",
         });

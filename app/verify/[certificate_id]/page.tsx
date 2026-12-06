@@ -12,7 +12,7 @@ interface SubjectGrade {
 interface ResultRecord {
   certificate_id: string;
   name: string;
-  enrollment: string;
+  enrollment: string | null;
   class: string;
   exam_type: string;
   overall_grade: string;
@@ -98,8 +98,13 @@ export default async function VerifyPage({
               {r.name}
             </h1>
             <div className="mt-1 text-sm text-gray-600">
-              Class {r.class} &middot; Enrollment{" "}
-              <span className="font-mono text-xs">{r.enrollment}</span>
+              Class {r.class}
+              {r.enrollment && (
+                <>
+                  {" "}&middot; Enrollment{" "}
+                  <span className="font-mono text-xs">{r.enrollment}</span>
+                </>
+              )}
             </div>
             <div className="mt-1 text-sm text-gray-600">
               {r.exam_type} &middot; issued {issued}

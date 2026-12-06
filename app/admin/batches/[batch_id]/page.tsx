@@ -8,7 +8,7 @@ interface ResultRow {
   id: string;
   certificate_id: string;
   name: string;
-  enrollment: string;
+  enrollment: string | null;
   class: string;
   exam_type: string;
   overall_grade: string;
@@ -93,7 +93,7 @@ export default async function BatchDetail({
             {rows.map((r) => (
               <tr key={r.id}>
                 <td className="px-3 py-2">{r.name}</td>
-                <td className="px-3 py-2 font-mono text-xs">{r.enrollment}</td>
+                <td className="px-3 py-2 font-mono text-xs">{r.enrollment ?? "—"}</td>
                 <td className="px-3 py-2">{r.class}</td>
                 <td className="px-3 py-2">{r.exam_type}</td>
                 <td className="px-3 py-2">

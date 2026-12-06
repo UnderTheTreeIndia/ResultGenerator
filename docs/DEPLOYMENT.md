@@ -64,16 +64,15 @@ git push -u origin main
 Once the deploy is live:
 
 1. Visit `https://<your-vercel-url>/admin/login` and sign in with `ADMIN_PASSWORD`.
-2. Go to **Students** and import `samples/student-registry-reference.csv` (download from the repo or commit-history). Confirm "Imported 99 students."
-3. Go back to **Dashboard** and upload `samples/sample-template.csv`. The preview should show 5 rows with enrollment numbers populated from the registry.
-4. Click **Generate 5 certificates**. Wait for the progress bar to complete.
-5. Click **Download ZIP** → 5 PDFs land in your Downloads folder.
-6. Open one of the PDFs:
+2. On the **Dashboard**, upload `samples/sample-template.csv`. The preview should show 5 rows; only the first has an enrollment number.
+3. Click **Generate 5 certificates**. Wait for the progress bar to complete.
+4. Click **Download ZIP** → 5 PDFs land in your Downloads folder.
+5. Open one of the PDFs:
    - UTT logo at top, Meetali signature at bottom right.
    - Subject column with grade letters only (no marks anywhere).
    - Overall grade letter, no percentage beside it.
    - Bilingual remark (English + Devanagari Hindi).
-7. Copy the **Certificate ID** from any row and visit `https://<your-vercel-url>/verify/<id>` in a private window. The verify page should load with the same details and a "View Certificate PDF" link.
+6. Copy the **Certificate ID** from any row and visit `https://<your-vercel-url>/verify/<id>` in a private window. The verify page should load with the same details and a "View Certificate PDF" link.
 
 ## 5. Performance notes
 

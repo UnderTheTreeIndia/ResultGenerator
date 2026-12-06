@@ -6,7 +6,8 @@ export interface CertificateProps {
   studentName: string;
   className: string;
   section: string | null;
-  enrollment: string;
+  /** Omitted from the certificate when null/blank. */
+  enrollment: string | null;
   examType: string;
   academicYearLabel: string;
   certificateId: string;
@@ -14,6 +15,8 @@ export interface CertificateProps {
   overallGrade: GradeBand;
   remarkEn: string;
   remarkHi: string;
+  /** Inline SVG QR code linking to the verify page (see lib/certificate/qr). */
+  qrSvg?: string | null;
 }
 
 let cachedLogo: string | null = null;
@@ -56,7 +59,10 @@ export function renderCertificateHtml(p: CertificateProps): string {
   const studentName = escapeHtml(p.studentName);
   const className = escapeHtml(p.className);
   const section = p.section ? escapeHtml(p.section) : null;
-  const enrollment = escapeHtml(p.enrollment);
+  const enrollment = p.enrollment?.trim() ? escapeHtml(p.enrollment.trim()) : null;
+  const metaParts = [`Class ${className}`];
+  if (enrollment) metaParts.push(`Enrollment ${enrollment}`);
+  const meta = metaParts.join(" &middot; ");
   const examType = escapeHtml(p.examType);
   const academicYearLabel = escapeHtml(p.academicYearLabel);
   const certificateId = escapeHtml(p.certificateId);
@@ -104,7 +110,11 @@ table.subjects th.r, table.subjects td.r { text-align: right; }
 .remarks .en { font-style: italic; color: #2A2A2A; }
 .remarks .hi { color: #2A2A2A; margin-top: 2mm; font-family: 'Noto Serif Devanagari', 'Mangal', Georgia, serif; }
 .footer { position: absolute; bottom: 16mm; left: 18mm; right: 18mm; display: flex; justify-content: space-between; align-items: flex-end; z-index: 2; }
-.cert-id { font-family: 'Courier New', monospace; font-size: 9pt; color: #555; letter-spacing: 0.3px; max-width: 90mm; word-break: break-all; }
+.verify { display: flex; align-items: flex-end; gap: 4mm; }
+.qr { width: 22mm; height: 22mm; flex-shrink: 0; }
+.qr svg { width: 100%; height: 100%; display: block; }
+.qr-label { font-size: 7pt; text-transform: uppercase; letter-spacing: 1.5px; color: #888; margin-top: 1mm; }
+.cert-id { font-family: 'Courier New', monospace; font-size: 9pt; color: #555; letter-spacing: 0.3px; max-width: 64mm; word-break: break-all; }
 .cert-id-label { font-size: 8pt; text-transform: uppercase; letter-spacing: 2px; color: #888; display: block; margin-bottom: 2px; }
 .signature { text-align: center; }
 .signature img { height: 16mm; object-fit: contain; }
@@ -126,7 +136,7 @@ table.subjects th.r, table.subjects td.r { text-align: right; }
     <div class="ornament">&bull;</div>
     <div class="award-line">This certificate is proudly awarded to</div>
     <div class="name">${studentName}</div>
-    <div class="meta">Class ${className} &middot; Enrollment ${enrollment}</div>
+    <div class="meta">${meta}</div>
     <table class="subjects">
       <thead><tr><th>Subject</th><th class="r">Grade</th></tr></thead>
       <tbody>${subjectRows}</tbody>
@@ -141,9 +151,16 @@ table.subjects th.r, table.subjects td.r { text-align: right; }
     </div>
   </div>
   <div class="footer">
-    <div class="cert-id">
-      <span class="cert-id-label">Certificate ID</span>
-      ${certificateId}
+    <div class="verify">
+      ${
+        p.qrSvg
+          ? `<div><div class="qr">${p.qrSvg}</div><div class="qr-label">Scan to verify</div></div>`
+          : ""
+      }
+      <div class="cert-id">
+        <span class="cert-id-label">Certificate ID</span>
+        ${certificateId}
+      </div>
     </div>
     <div class="signature">
       <img src="${signatureUrl}" alt="Chief Mentor signature" />

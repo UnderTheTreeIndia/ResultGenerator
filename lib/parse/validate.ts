@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { RESERVED_KEYS } from "./normalize";
+import { ENROLLMENT_KEYS, RESERVED_KEYS } from "./normalize";
 
 export const EXAM_TYPES = ["Half-Yearly", "Annual", "Unit Test"] as const;
 export type ExamType = (typeof EXAM_TYPES)[number];
@@ -16,6 +16,8 @@ export interface ValidatedMarksRow {
   name: string;
   class: string;
   section: string | null;
+  /** Optional: blank for students without an enrollment number. */
+  enrollment: string | null;
   exam_type: ExamType;
   subjects: { subject: string; mark: number }[];
 }
@@ -62,7 +64,24 @@ const baseSchema = z.object({
   name: z.string().min(1, "name is required").max(120),
   class: z.string().min(1, "class is required").max(40),
   section: z.string().max(20).nullable().optional(),
+  enrollment: z.string().max(40).nullable().optional(),
 });
+
+function readEnrollment(raw: Record<string, unknown>): string | null {
+  for (const k of ENROLLMENT_KEYS) {
+    const v = raw[k];
+    if (v === null || v === undefined) continue;
+    const s = String(v).trim();
+    if (s) return s;
+  }
+  return null;
+}
+
+function blankToNull(v: unknown): string | null {
+  if (v === null || v === undefined) return null;
+  const s = String(v).trim();
+  return s ? s : null;
+}
 
 export function validateMarksRow(
   raw: Record<string, unknown>,
@@ -82,9 +101,10 @@ export function validateMarksRow(
   }
 
   const parsed = baseSchema.safeParse({
-    name: raw.name ?? "",
-    class: raw.class ?? "",
-    section: raw.section ?? null,
+    name: raw.name == null ? "" : String(raw.name).trim(),
+    class: raw.class == null ? "" : String(raw.class).trim(),
+    section: blankToNull(raw.section),
+    enrollment: readEnrollment(raw),
   });
   if (!parsed.success) {
     for (const issue of parsed.error.issues) {
@@ -140,6 +160,7 @@ export function validateMarksRow(
       name: parsed.data.name,
       class: parsed.data.class,
       section: parsed.data.section ?? null,
+      enrollment: parsed.data.enrollment ?? null,
       exam_type: examType,
       subjects,
     },

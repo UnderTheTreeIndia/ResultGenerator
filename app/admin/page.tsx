@@ -12,9 +12,8 @@ interface BatchRow {
 
 async function loadStats() {
   const supabase = getAdminClient();
-  const [{ count: studentsCount }, { count: resultsCount }, recentRes] =
+  const [{ count: resultsCount }, recentRes] =
     await Promise.all([
-      supabase.from("students").select("id", { count: "exact", head: true }),
       supabase.from("results").select("id", { count: "exact", head: true }),
       supabase
         .from("results")
@@ -41,7 +40,6 @@ async function loadStats() {
     }
   }
   return {
-    studentsCount: studentsCount ?? 0,
     resultsCount: resultsCount ?? 0,
     recentBatches: recentBatches.slice(0, 6),
   };
@@ -66,15 +64,9 @@ export default async function AdminHome() {
             Dashboard
           </h1>
           <p className="text-sm text-gray-600">
-            Manage student records and generate Result Cum Certificates.
+            Upload a marks sheet and generate Result Cum Certificates.
           </p>
         </div>
-        <Link
-          href="/admin/students"
-          className="rounded bg-utt-green px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-utt-green-deep"
-        >
-          Manage Students
-        </Link>
       </div>
 
       {!envOk && (
@@ -92,8 +84,7 @@ export default async function AdminHome() {
 
       {envOk && stats && (
         <>
-          <div className="mt-6 grid gap-4 md:grid-cols-3">
-            <Stat label="Students in registry" value={stats.studentsCount} />
+          <div className="mt-6 grid gap-4 md:grid-cols-2">
             <Stat label="Certificates generated" value={stats.resultsCount} />
             <Stat
               label="Recent batches"

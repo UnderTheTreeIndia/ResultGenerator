@@ -13,6 +13,23 @@ export function getAcademicYear(now: Date = new Date()): number {
   return y - 1;
 }
 
+/**
+ * The academic year new certificates are issued for: the ACADEMIC_YEAR
+ * environment variable when set (e.g. to finish last session's results late),
+ * otherwise derived from today's date.
+ */
+export function currentAcademicYear(): number {
+  const fromEnv = process.env.ACADEMIC_YEAR?.trim();
+  if (fromEnv && /^\d{4}$/.test(fromEnv)) return Number(fromEnv);
+  return getAcademicYear();
+}
+
+/** Academic year encoded in a certificate ID (UTT-2025-...), if any. */
+export function academicYearFromCertificateId(id: string): number | null {
+  const m = id.match(/^UTT-(\d{4})-/);
+  return m ? Number(m[1]) : null;
+}
+
 export function academicYearLabel(year: number): string {
   const next = (year + 1) % 100;
   return `${year}–${next.toString().padStart(2, "0")}`;

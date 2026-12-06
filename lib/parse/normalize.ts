@@ -1,4 +1,20 @@
-export const RESERVED_KEYS = new Set(["name", "class", "section", "exam_type"]);
+/** Header spellings accepted for the optional enrollment column. */
+export const ENROLLMENT_KEYS = [
+  "enrollment",
+  "enrollment_no",
+  "enrollment_number",
+  "enrolment",
+  "enrolment_no",
+  "enrolment_number",
+] as const;
+
+export const RESERVED_KEYS = new Set<string>([
+  "name",
+  "class",
+  "section",
+  "exam_type",
+  ...ENROLLMENT_KEYS,
+]);
 
 export function normalizeHeader(header: string): string {
   return header
@@ -29,11 +45,18 @@ export function nameKey(name: string): string {
 }
 
 export function dedupeRows<
-  T extends { name: string; class: string; section?: string | null },
+  T extends {
+    name: string;
+    class: string;
+    section?: string | null;
+    enrollment?: string | null;
+  },
 >(rows: T[]): T[] {
+  // Later rows win. Two rows with the same name/class/section but different
+  // enrollment numbers are different students and are both kept.
   const map = new Map<string, T>();
   for (const r of rows) {
-    const key = `${nameKey(r.name)}|${classKey(r.class)}|${r.section ?? ""}`;
+    const key = `${nameKey(r.name)}|${classKey(r.class)}|${(r.section ?? "").toLowerCase()}|${r.enrollment ?? ""}`;
     map.set(key, r);
   }
   return [...map.values()];

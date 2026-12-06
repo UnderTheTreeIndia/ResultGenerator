@@ -14,8 +14,9 @@ interface ResultData {
   id: string;
   certificate_id: string;
   name: string;
-  enrollment: string;
+  enrollment: string | null;
   class: string;
+  section: string | null;
   exam_type: string;
   overall_grade: string;
   remarks_en: string;
@@ -28,6 +29,8 @@ interface ResultData {
 export default function EditForm({ result }: { result: ResultData }) {
   const [name, setName] = useState(result.name);
   const [cls, setCls] = useState(result.class);
+  const [enrollment, setEnrollment] = useState(result.enrollment ?? "");
+  const [section, setSection] = useState(result.section ?? "");
   const [subjects, setSubjects] = useState<Subject[]>(
     (result.subjects_json ?? []).map((s) => ({ ...s })),
   );
@@ -51,6 +54,8 @@ export default function EditForm({ result }: { result: ResultData }) {
     const url = new URL(basePreviewUrl, window.location.origin);
     url.searchParams.set("name", name);
     url.searchParams.set("cls", cls);
+    url.searchParams.set("enrollment", enrollment);
+    url.searchParams.set("section", section);
     url.searchParams.set(
       "subjects",
       JSON.stringify(subjects.map((s) => ({ subject: s.subject, grade: s.grade }))),
@@ -59,7 +64,7 @@ export default function EditForm({ result }: { result: ResultData }) {
     url.searchParams.set("remarks_en", remarksEn);
     url.searchParams.set("remarks_hi", remarksHi);
     iframeRef.current.src = url.toString();
-  }, [basePreviewUrl, name, cls, subjects, overallGrade, remarksEn, remarksHi]);
+  }, [basePreviewUrl, name, cls, enrollment, section, subjects, overallGrade, remarksEn, remarksHi]);
 
   const saveAndRerender = async () => {
     setStatus("saving");
@@ -71,6 +76,8 @@ export default function EditForm({ result }: { result: ResultData }) {
         body: JSON.stringify({
           name,
           cls,
+          enrollment: enrollment.trim() || null,
+          section: section.trim() || null,
           subjects_json: subjects,
           remarks_en: remarksEn,
           remarks_hi: remarksHi,
@@ -105,7 +112,7 @@ export default function EditForm({ result }: { result: ResultData }) {
               Edit Certificate
             </h1>
             <p className="text-sm text-gray-600">
-              {result.enrollment} &middot; {result.exam_type}
+              {result.exam_type}
             </p>
             <p className="font-mono text-xs text-gray-400">
               {result.certificate_id}
@@ -154,6 +161,36 @@ export default function EditForm({ result }: { result: ResultData }) {
                 className="w-full rounded border border-utt-gold/40 bg-white px-3 py-2 text-sm outline-none focus:border-utt-green"
               />
             </div>
+
+            <div className="flex gap-3">
+              <div className="flex-1">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-utt-green mb-1.5">
+                  Enrollment No.
+                </label>
+                <input
+                  type="text"
+                  value={enrollment}
+                  placeholder="Not yet assigned"
+                  onChange={(e) => setEnrollment(e.target.value)}
+                  className="w-full rounded border border-utt-gold/40 bg-white px-3 py-2 font-mono text-sm outline-none focus:border-utt-green"
+                />
+              </div>
+              <div className="w-20">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-utt-green mb-1.5">
+                  Section
+                </label>
+                <input
+                  type="text"
+                  value={section}
+                  onChange={(e) => setSection(e.target.value)}
+                  className="w-full rounded border border-utt-gold/40 bg-white px-3 py-2 text-sm outline-none focus:border-utt-green"
+                />
+              </div>
+            </div>
+            <p className="-mt-2 text-xs text-gray-500">
+              Leave enrollment blank to omit it from the certificate. The
+              certificate ID and verify link stay the same.
+            </p>
 
             {/* Subject grades */}
             {subjects.length > 0 && (

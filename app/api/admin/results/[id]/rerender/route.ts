@@ -4,7 +4,11 @@ import { getAdminClient } from "@/lib/supabase/admin";
 import { getEnv } from "@/lib/env";
 import { renderCertificateHtml } from "@/lib/certificate/renderHtml";
 import { launchBrowser, renderPdf } from "@/lib/certificate/pdf";
-import { academicYearLabel } from "@/lib/certificate/id";
+import {
+  academicYearFromCertificateId,
+  academicYearLabel,
+} from "@/lib/certificate/id";
+import { verifyQrSvg } from "@/lib/certificate/qr";
 import type { GradeBand } from "@/lib/grading/grade";
 
 export const runtime = "nodejs";
@@ -19,6 +23,9 @@ const SubjectSchema = z.object({
 const BodySchema = z.object({
   name: z.string().min(1),
   cls: z.string().min(1),
+  // Blank clears the value (e.g. a re-admitted student still awaiting one).
+  enrollment: z.string().trim().max(40).nullable().optional(),
+  section: z.string().trim().max(20).nullable().optional(),
   subjects_json: z.array(SubjectSchema),
   remarks_en: z.string().min(1),
   remarks_hi: z.string().min(1),
@@ -44,7 +51,7 @@ export async function POST(
 
     const { data: result, error } = await supabase
       .from("results")
-      .select("certificate_id, enrollment, exam_type, pdf_url")
+      .select("certificate_id, enrollment, section, exam_type, academic_year, pdf_url")
       .eq("id", id)
       .single();
 
@@ -52,14 +59,54 @@ export async function POST(
       return NextResponse.json({ error: "Result not found" }, { status: 404 });
     }
 
-    const yearMatch = (result.certificate_id as string).match(/^UTT-(\d{4})-/);
-    const year = yearMatch ? parseInt(yearMatch[1]) : new Date().getFullYear();
+    // Fields not sent keep their stored value; blank strings clear them.
+    const enrollment =
+      parsed.data.enrollment === undefined
+        ? ((result.enrollment as string | null) ?? null)
+        : parsed.data.enrollment || null;
+    const section =
+      parsed.data.section === undefined
+        ? ((result.section as string | null) ?? null)
+        : parsed.data.section || null;
+
+    // Save first: the unique indexes reject a change that would duplicate
+    // another certificate, and we must not overwrite the PDF in that case.
+    const { error: updErr } = await supabase
+      .from("results")
+      .update({
+        name,
+        class: cls,
+        enrollment,
+        section,
+        subjects_json,
+        remarks_en,
+        remarks_hi,
+        overall_grade,
+      })
+      .eq("id", id);
+    if (updErr) {
+      if (updErr.code === "23505") {
+        return NextResponse.json(
+          {
+            error:
+              "Another certificate already exists for this student, class and exam in the same academic year. Check the enrollment number, name and section.",
+          },
+          { status: 409 },
+        );
+      }
+      throw updErr;
+    }
+
+    const year =
+      (result.academic_year as number | null) ??
+      academicYearFromCertificateId(result.certificate_id as string) ??
+      new Date().getFullYear();
 
     const html = renderCertificateHtml({
       studentName: name,
       className: cls,
-      section: null,
-      enrollment: result.enrollment as string,
+      section,
+      enrollment,
       examType: result.exam_type as string,
       academicYearLabel: academicYearLabel(year),
       certificateId: result.certificate_id as string,
@@ -70,6 +117,7 @@ export async function POST(
       overallGrade: overall_grade as GradeBand,
       remarkEn: remarks_en,
       remarkHi: remarks_hi,
+      qrSvg: await verifyQrSvg(result.certificate_id as string),
     });
 
     const handle = await launchBrowser();
@@ -95,12 +143,6 @@ export async function POST(
       .from(env.SUPABASE_STORAGE_BUCKET)
       .upload(objectKey, pdf, { contentType: "application/pdf", upsert: true });
     if (upErr) throw upErr;
-
-    const { error: updErr } = await supabase
-      .from("results")
-      .update({ name, class: cls, subjects_json, remarks_en, remarks_hi, overall_grade })
-      .eq("id", id);
-    if (updErr) throw updErr;
 
     return NextResponse.json({ ok: true });
   } catch (e) {
